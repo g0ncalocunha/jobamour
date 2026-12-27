@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Job Matcher
+# Jobamour
 
 Swipe through job offers from across Europe. Fill in a profile, like or pass on each job, then apply to your matches from the DMs page. Works on phones and computers.
 

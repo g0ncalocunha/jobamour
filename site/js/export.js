@@ -66,12 +66,12 @@ export function toCalendar(matches, now = new Date()) {
   const events = matches.filter((m) => m.deadline && !m.applied).flatMap((m) => {
     const next = new Date(`${m.deadline}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    return ['BEGIN:VEVENT', `UID:${encodeURIComponent(m.id)}@job-matcher`, `DTSTAMP:${stamp}`,
+    return ['BEGIN:VEVENT', `UID:${encodeURIComponent(m.id)}@jobamour`, `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${m.deadline.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`,
       `SUMMARY:${text(`Apply: ${m.title}${m.employer ? `, ${m.employer}` : ''}`)}`, `DESCRIPTION:${text(m.url)}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Closing soon', 'TRIGGER:-P2D', 'END:VALARM', 'END:VEVENT'];
   });
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//job-matcher//EN', ...events, 'END:VCALENDAR', ''].map(fold).join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//jobamour//EN', ...events, 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }
 
 export const FORMATS = [

@@ -1,6 +1,6 @@
 {
-  "name": "Job Matcher",
-  "short_name": "Job Matcher",
+  "name": "Jobamour",
+  "short_name": "Jobamour",
   "description": "Swipe through job offers from across Europe.",
   "start_url": "./",
   "scope": "./",

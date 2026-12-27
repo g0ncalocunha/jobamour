@@ -1,5 +1,5 @@
 // Everything the visitor enters stays in this browser. Pages on github.io share storage, hence the prefix.
-const PREFIX = 'jobmatcher:';
+const PREFIX = 'jobamour:';
 const MAX_PASSED = 6000;
 
 const read = (key, fallback) => {
