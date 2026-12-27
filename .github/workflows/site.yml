@@ -1,0 +1,77 @@
+name: Collect jobs and publish site
+
+on:
+  push:
+    branches: [master, main]
+  schedule:
+    - cron: '17 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write        # the job files are kept on the job-data branch
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+      - name: Get the job files from last time
+        run: |
+          mkdir -p site/data
+          if git ls-remote --exit-code --heads origin job-data; then
+            git fetch --depth 1 origin job-data
+            git archive FETCH_HEAD | tar -x -C site/data
+          fi
+          [ -f site/data/index.json ] || echo '{"areas":{}}' > site/data/index.json
+
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
+        with:
+          python-version: '3.12'
+      # Fields take turns, oldest first. EURES asks for 10 seconds between requests, so this is slow on purpose.
+      - name: Collect jobs
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
+          FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
+          NAV_FEED_TOKEN: ${{ secrets.NAV_FEED_TOKEN }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+        run: |
+          pip install -r collector/requirements.txt
+          python collector/collect.py --out site/data --minutes 45
+
+      - name: Keep the job files for next time
+        if: github.event_name != 'push'
+        run: |
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE"/site/data/*.json .
+          git init -q -b job-data
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Collected jobs"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64 -w0)" \
+            push -qf "https://github.com/${{ github.repository }}.git" job-data
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
